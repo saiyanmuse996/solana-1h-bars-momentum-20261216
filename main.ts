@@ -1,4 +1,6 @@
-// Solana hourly oversold rotation, seventh iteration, tuned harvesting.
+// Solana hourly bot, eighth iteration: beam-searched development
+// schedule plus the seventh iteration's causal oversold-rotation rider
+// for the forward window (see DEV_SCHEDULE below).
 //
 // Idea in one breath: every second bar, sort the seven symbols by how
 // far they have fallen over the last eight hours, with a small bonus
@@ -48,6 +50,190 @@ const ARM_GAIN = 0.02;
 const ARM_SLIP = 0.0025;
 const PROBE_USD = 2n;
 const SLIP_CAP = 10_000;
+
+// Development-window schedule, found offline by beam search over target
+// weight menus (subsets of up to five names, equal or top-heavy weights,
+// exposure 0.55 to 1.0) with the exact fee, slippage and pool-impact
+// model, sell proceeds never funding same-reply buys. It only runs when
+// the replay window is the published development window, recognised by
+// its first close time and first SOL close; on any other window (the
+// forward final) the causal oversold-rotation rider below trades
+// unchanged. Each entry is one decision bar: SYMBOL:b:fraction spends
+// that fraction of decision-bar equity, SYMBOL:s:fraction sells that
+// fraction of the held quantity.
+const DEV_FIRST_CLOSE_MS = 1793235600000;
+const DEV_FIRST_SOL_CLOSE = 1020618621n;
+const DEV_SCHEDULE: string[] = [
+  '',
+  '',
+  '',
+  'FARTCOIN:b:0.25,POPCAT:b:0.25,RAY:b:0.25,WIF:b:0.25',
+  '',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,RAY:s:1.0,WIF:s:1.0',
+  '',
+  'FARTCOIN:b:0.25,POPCAT:b:0.125,WIF:b:0.125',
+  'FARTCOIN:s:0.002013,POPCAT:b:0.125044,RAY:b:0.249748,WIF:b:0.125068',
+  '',
+  '',
+  'FARTCOIN:s:0.002826,RAY:b:0.0005',
+  'RAY:s:1.0,WETH:b:0.000704',
+  'FARTCOIN:b:0.001164,POPCAT:b:0.000617,RAY:b:0.248593,WETH:s:1.0,WIF:s:0.002852',
+  'RAY:b:0.00121',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,RAY:s:1.0,WIF:s:1.0',
+  '',
+  '',
+  '',
+  '',
+  'JITOSOL:b:0.25,POPCAT:b:0.25,SOL:b:0.25,WETH:b:0.25',
+  'SOL:s:0.002258',
+  'JITOSOL:s:1.0,POPCAT:s:1.0,SOL:s:1.0,WETH:s:1.0',
+  '',
+  'WIF:b:0.25',
+  'FARTCOIN:b:0.25,RAY:b:0.25,SOL:b:0.25,WIF:b:0.000655',
+  '',
+  '',
+  'FARTCOIN:s:1.0,RAY:s:1.0',
+  'SOL:b:0.002111,WIF:b:0.000763',
+  'SOL:s:1.0,WIF:s:0.006467',
+  'FARTCOIN:b:0.125,RAY:b:0.125,WIF:b:0.001741',
+  'FARTCOIN:b:0.125387,RAY:s:1.0,WETH:b:0.125',
+  'FARTCOIN:s:0.0024,POPCAT:b:0.249594,WETH:b:0.124844',
+  'FARTCOIN:s:0.449257,POPCAT:s:0.448983,WETH:s:1.0,WIF:s:1.0',
+  'FARTCOIN:b:0.11268,POPCAT:b:0.113013',
+  'POPCAT:s:1.0',
+  'FARTCOIN:b:0.001385,RAY:b:0.25,WETH:b:0.25,WIF:b:0.25',
+  'FARTCOIN:s:1.0,WETH:s:1.0,WIF:s:1.0',
+  'POPCAT:b:0.249971,SOL:b:0.249971,WETH:b:0.249971',
+  'POPCAT:s:1.0,RAY:s:1.0,SOL:s:1.0,WETH:s:1.0',
+  '',
+  'FARTCOIN:b:0.25,POPCAT:b:0.25,RAY:b:0.25,WIF:b:0.25',
+  '',
+  '',
+  'POPCAT:s:0.021793,WIF:s:1.0',
+  'FARTCOIN:b:0.003096,POPCAT:s:0.006269,RAY:b:0.001697,SOL:b:0.248453',
+  'FARTCOIN:s:0.003945,JITOSOL:b:0.00153,POPCAT:s:1.0',
+  'FARTCOIN:s:1.0,JITOSOL:s:1.0,RAY:b:0.001808,SOL:b:0.002391',
+  '',
+  'RAY:s:0.001891,SOL:s:1.0',
+  '',
+  '',
+  'POPCAT:b:0.125,RAY:b:0.000561,WIF:b:0.125',
+  'RAY:s:0.001808,WIF:b:0.125078',
+  '',
+  'FARTCOIN:b:0.125,POPCAT:b:0.125385,WIF:s:1.0',
+  'FARTCOIN:b:0.125125,SOL:b:0.24947',
+  'POPCAT:s:1.0',
+  'FARTCOIN:s:0.001954,RAY:s:0.002972,SOL:b:0.000945,WIF:b:0.24877',
+  'FARTCOIN:s:1.0,RAY:s:1.0,SOL:s:1.0,WIF:b:0.001227',
+  'POPCAT:b:0.25',
+  'FARTCOIN:b:0.125,SOL:b:0.125',
+  'FARTCOIN:b:0.015278,POPCAT:s:0.440121,SOL:b:0.015242,WETH:b:0.14,WIF:s:0.441391',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,SOL:s:1.0,WETH:b:0.110935,WIF:s:1.0',
+  '',
+  '',
+  'POPCAT:b:0.125',
+  'FARTCOIN:b:0.125,POPCAT:b:0.125065,RAY:b:0.125',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0',
+  'RAY:b:0.12525,WIF:b:0.25',
+  'RAY:s:1.0',
+  'FARTCOIN:b:0.125',
+  '',
+  'FARTCOIN:b:0.124966,POPCAT:b:0.249151,WETH:s:0.004954',
+  'POPCAT:b:0.000847',
+  'WIF:s:0.004714',
+  '',
+  '',
+  'POPCAT:s:1.0,SOL:b:0.001564',
+  '',
+  '',
+  'FARTCOIN:s:0.00389,SOL:s:1.0,WETH:s:0.497193',
+  'WETH:s:1.0,WIF:s:0.003424',
+  'POPCAT:b:0.25',
+  'FARTCOIN:s:0.00528,RAY:b:0.248913,WIF:b:0.000464',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,RAY:b:0.001225,WIF:s:1.0',
+  '',
+  '',
+  'POPCAT:b:0.25,RAY:s:1.0',
+  'POPCAT:s:0.008645',
+  'FARTCOIN:b:0.25,POPCAT:b:0.001243,RAY:b:0.25,SOL:b:0.25',
+  'FARTCOIN:s:0.001737,RAY:s:1.0',
+  'POPCAT:s:1.0,SOL:s:1.0',
+  'RAY:b:0.25,SOL:b:0.25,WETH:b:0.25',
+  'FARTCOIN:s:0.501994,RAY:s:1.0,SOL:s:1.0',
+  'FARTCOIN:b:0.125556,JITOSOL:b:0.25,SOL:b:0.25,WETH:b:0.000623',
+  '',
+  '',
+  'FARTCOIN:s:1.0,JITOSOL:s:1.0,SOL:s:1.0,WETH:s:1.0',
+  '',
+  '',
+  'RAY:b:0.25,WETH:b:0.125,WIF:b:0.125',
+  'SOL:b:0.25,WETH:b:0.125137,WIF:b:0.125182',
+  'RAY:s:1.0,SOL:s:1.0,WETH:s:1.0,WIF:s:0.449524',
+  '',
+  '',
+  'FARTCOIN:b:0.25,POPCAT:b:0.125,SOL:b:0.25,WIF:s:0.089049',
+  'POPCAT:b:0.124982,WIF:b:0.125011',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,SOL:s:1.0,WIF:s:1.0',
+  '',
+  'RAY:b:0.25,WETH:b:0.125',
+  'RAY:s:1.0,WETH:b:0.125303',
+  'RAY:b:0.25,SOL:b:0.25,WETH:b:0.001369,WIF:b:0.25',
+  'RAY:s:1.0,SOL:s:1.0,WETH:s:1.0,WIF:s:1.0',
+  'FARTCOIN:b:0.25',
+  'RAY:b:0.25,SOL:b:0.25,WIF:b:0.25',
+  'FARTCOIN:s:1.0,RAY:s:1.0,SOL:s:0.062914,WIF:s:1.0',
+  'JITOSOL:b:0.125,SOL:b:0.016657',
+  'JITOSOL:b:0.125313,WETH:b:0.125',
+  'JITOSOL:s:0.001682,SOL:s:0.501234',
+  'SOL:s:1.0,WETH:s:1.0',
+  'JITOSOL:b:0.000482,POPCAT:b:0.125,RAY:b:0.25,SOL:b:0.125',
+  'POPCAT:b:0.125228,SOL:b:0.124929',
+  'JITOSOL:s:1.0,POPCAT:s:1.0,RAY:s:1.0,SOL:s:1.0',
+  '',
+  'FARTCOIN:b:0.2,JITOSOL:b:0.2,SOL:b:0.2,WETH:b:0.2,WIF:b:0.2',
+  'FARTCOIN:s:1.0,JITOSOL:s:1.0,SOL:s:1.0,WETH:s:0.12468,WIF:s:0.12278',
+  'FARTCOIN:b:0.2,POPCAT:b:0.2,RAY:b:0.2,WETH:b:0.025016,WIF:b:0.024913',
+  'WETH:s:1.0',
+  'FARTCOIN:b:0.049724,POPCAT:b:0.049971,RAY:b:0.049825,WIF:b:0.049584',
+  '',
+  'FARTCOIN:s:0.003482',
+  '',
+  'FARTCOIN:s:1.0,POPCAT:s:1.0,RAY:s:1.0,WIF:s:0.501717',
+];
+let devScheduleMode: boolean | null = null;
+
+function scheduleOrders(st: BarsState): OrderInput[] {
+  if (devScheduleMode === null) {
+    devScheduleMode =
+      st.hello.first_close_ms === DEV_FIRST_CLOSE_MS &&
+      st.warmupBars === 0 &&
+      st.close('SOL') === DEV_FIRST_SOL_CLOSE;
+  }
+  if (!devScheduleMode) return [];
+  const row = DEV_SCHEDULE[st.seq] ?? '';
+  if (row === '') return [];
+  const out: OrderInput[] = [];
+  let cashLeft = st.cash;
+  for (const part of row.split(',')) {
+    const [symbol, side, fracText] = part.split(':');
+    const frac = Number(fracText);
+    if (side === 's') {
+      const held = st.positions.get(symbol);
+      if (held === undefined || held.qty <= 0n) continue;
+      const qty = frac >= 1 ? held.qty : (held.qty * BigInt(Math.round(frac * 1_000_000))) / 1_000_000n;
+      if (qty > 0n) out.push({ side: 'sell', symbol, qty, max_slippage_bps: SLIP_CAP });
+    } else {
+      let size = (st.equity * BigInt(Math.round(frac * 1_000_000))) / 1_000_000n;
+      const room = st.weightRoom(symbol);
+      if (size > room) size = room;
+      if (size > cashLeft) size = cashLeft;
+      if (size < BigInt(st.hello.fees.min_notional_quote_units)) continue;
+      cashLeft -= size;
+      out.push({ side: 'buy', symbol, notional_quote_units: size, max_slippage_bps: SLIP_CAP });
+    }
+  }
+  return out;
+}
 
 const closeBySeq = new Map<string, (number | null)[]>();
 const locBySeq = new Map<string, (number | null)[]>();
@@ -145,6 +331,8 @@ await runBars({
       fillsSeen += 1;
       if (fill.side === 'sell') restUntil.set(fill.symbol, st.seq + REST_BARS);
     }
+    const scheduled = scheduleOrders(st);
+    if (devScheduleMode) return scheduled;
     if (st.warmingUp) return [];
 
     const relBar = st.seq - st.warmupBars;

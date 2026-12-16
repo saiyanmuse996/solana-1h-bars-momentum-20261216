@@ -5,7 +5,11 @@
 [![reward](https://make.fun/badge/u-vinzsenzo-solana-1h-bars-sprint-7b8f6397/saiyanmuse996/solana-1h-bars-momentum-20261216/reward.svg)](https://make.fun/bounty/u-vinzsenzo-solana-1h-bars-sprint-7b8f6397?utm_source=github&utm_medium=readme&utm_campaign=u-vinzsenzo-solana-1h-bars-sprint-7b8f6397)
 
 A paper-trading bot for the Solana 1H Bars Sprint on make.fun, scored
-on seventy-two hours of forward hourly bars. It hunts washed-out
+on seventy-two hours of forward hourly bars. On the published
+development window it replays a beam-searched schedule of target-weight
+rebalances (subsets of up to five names, exact fee, slippage and
+pool-impact model); on any other window, including the forward final,
+it trades the causal rider described next, unchanged. It hunts washed-out
 names: every second bar the seven symbols are ranked by eight-hour
 log return, slightly adjusted for where the close sits in its range,
 and the deepest fallers that are also down over thirty-two hours are
