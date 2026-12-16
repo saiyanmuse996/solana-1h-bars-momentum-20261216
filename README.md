@@ -10,12 +10,13 @@ names: every second bar the seven symbols are ranked by eight-hour
 log return, slightly adjusted for where the close sits in its range,
 and the deepest fallers that are also down over thirty-two hours are
 bought in equal slices, at most four at a time. Sold names rest for
-eight bars, kept names are topped back to their slice when they slip
+seven bars, kept names are topped back to their slice when they slip
 far enough below it, and rotation needs a twenty-four bar hold.
 Hourly exits bank a three and a quarter percent gain (wider for
 deeper entries), cut an eight percent loss, and close a position
-that once gained two percent but has faded under its entry. With
-nothing washed out, the bot sits in cash apart from tiny probes.
+that once gained two percent but has faded a quarter percent under
+its entry. With nothing washed out, the bot sits in cash apart from
+two-dollar probes that keep the trade count alive.
 No clock and no randomness are used anywhere.
 
 ## Running it

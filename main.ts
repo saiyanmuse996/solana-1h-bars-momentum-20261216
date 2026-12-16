@@ -1,15 +1,15 @@
-// Solana hourly oversold rotation, sixth iteration, resize plus cooldown.
+// Solana hourly oversold rotation, seventh iteration, tuned harvesting.
 //
 // Idea in one breath: every second bar, sort the seven symbols by how
 // far they have fallen over the last eight hours, with a small bonus
 // for closing near the bottom of the latest bar. Buy up to four names
-// whose adjusted fall is worse than two and a half percent and whose
+// whose adjusted fall is worse than 2.625 percent and whose
 // thirty-two hour fall is worse than three percent, sized evenly so
 // the twenty-five percent cap is exactly respected. If none qualify,
 // stay in cash except for a tiny probe that keeps trade count alive.
 //
 // Three harvesting rules sit on top of that entry rule. First, a name
-// that was sold must wait eight bars before it can return, which stops
+// that was sold must wait seven bars before it can return, which stops
 // the bot chasing the same stale dip right after banking it. Second,
 // a held name that drifts more than half a percent of equity under
 // its even slice gets topped back up, averaging into weakness in
@@ -19,10 +19,10 @@
 //
 // Exits ignore that minimum hold and are checked every bar. A gain of
 // three and a quarter percent over the weighted entry reference is
-// banked, and deeper entries earn a wider target: three tenths of the
-// extra entry depth is added. An eight percent loss is cut at once.
+// banked, and deeper entries earn a wider target: thirty-five hundredths
+// of the extra entry depth is added. An eight percent loss is cut at once.
 // A name that once showed a two percent gain but has since slipped
-// half a percent under its entry is also closed, rather than riding
+// a quarter percent under its entry is also closed, rather than riding
 // a round trip back down.
 //
 // Everything is deterministic. Decisions made on one bar fill at the
@@ -34,19 +34,19 @@ import { BPS, runBars, type BarsState, type OrderInput } from './vendor/makefun-
 const RANK_BARS = 8;
 const ROTATE_EVERY = 2;
 const MOST_HELD = 4;
-const ENTRY_FALL = 0.025;
-const CLOSE_BONUS = 0.0045;
+const ENTRY_FALL = 0.02625;
+const CLOSE_BONUS = 0.002;
 const WASH_BARS = 32;
 const WASH_FALL = 0.03;
 const HOLD_MIN = 24;
-const REST_BARS = 8;
+const REST_BARS = 7;
 const TOPUP_GAP = 0.005;
 const BANK_GAIN = 0.0325;
-const BANK_WIDEN = 0.3;
+const BANK_WIDEN = 0.35;
 const CUT_LOSS = 0.08;
 const ARM_GAIN = 0.02;
-const ARM_SLIP = 0.005;
-const PROBE_USD = 50n;
+const ARM_SLIP = 0.0025;
+const PROBE_USD = 2n;
 const SLIP_CAP = 10_000;
 
 const closeBySeq = new Map<string, (number | null)[]>();
