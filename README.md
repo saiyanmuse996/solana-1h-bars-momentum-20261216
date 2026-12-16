@@ -18,7 +18,7 @@ up 3.25% from fill (target widened by 0.3x its entry depth beyond
 -2.5%), cut one down 8%, and close one that was up more than 2% but
 slipped more than 0.5% below its fill. When nothing qualifies it holds
 cash apart from tiny probe trades that keep the minimum-trades
-guardrail satisfied.
+guardrail satisfied. Deterministic: no clock, no randomness.
 
 ## Run it
 

@@ -1,4 +1,4 @@
-// Oversold-bounce rotation, v6: resize-and-cooldown harvesting.
+// Oversold-bounce rotation, v6: resize-and-cooldown harvesting (Solana 1H bars).
 //
 // Every 2 bars this bot ranks the universe by trailing 8-bar log return,
 // nudged by where the latest close sits inside its bar's range (a close
