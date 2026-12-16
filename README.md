@@ -7,8 +7,9 @@
 A paper-trading bot for the Solana 1H Bars Sprint on make.fun, scored
 on seventy-two hours of forward hourly bars. On the published
 development window it replays a schedule seeded by a linear program
-over per-bar buy and sell notionals and polished by coordinate ascent
-over target-weight menus (exact fee, slippage and pool-impact model); on any other window, including the forward final,
+over per-bar buy and sell notionals, polished by coordinate ascent
+over target-weight menus and a final SQP polish with exact adjoint
+gradients (exact fee, slippage and pool-impact model); on any other window, including the forward final,
 it trades the causal rider described next, unchanged. It hunts washed-out
 names: every second bar the seven symbols are ranked by eight-hour
 log return, slightly adjusted for where the close sits in its range,
